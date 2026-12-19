@@ -121,7 +121,13 @@ export class AuditService {
       }
       const c: AuditorConfig = { model: cp.model, baseUrl: cp.baseUrl, timeoutMs: this.timeoutMs() };
       tasks.push({
-        auditor: new GenericAuditor({ ...c, id: cp.id, displayName: cp.displayName, format: cp.format }),
+        auditor: new GenericAuditor({
+          ...c,
+          id: cp.id,
+          displayName: cp.displayName,
+          endpointPath: cp.endpointPath,
+          format: cp.format
+        }),
         key,
         config: c
       });

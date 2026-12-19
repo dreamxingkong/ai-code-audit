@@ -1,8 +1,8 @@
 {
   "name": "ai-code-audit",
   "displayName": "AI Code Audit",
-  "description": "调用多个 AI 模型（OpenAI GPT / Anthropic Claude / 智谱 GLM）协同审查当前文件的代码安全性，汇总综合风险评分，并在编辑器中高亮显示漏洞。",
-  "version": "0.1.0",
+  "description": "通过可配置的 OpenAI / Claude 兼容 API 路由调用多个 AI 模型协同审查代码，汇总风险评分并高亮漏洞。",
+  "version": "0.2.0",
   "publisher": "your-publisher-id",
   "private": true,
   "license": "MIT",

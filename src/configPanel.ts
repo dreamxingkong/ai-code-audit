@@ -12,6 +12,7 @@ import { SecretManager } from './secrets';
 import { PROVIDERS, isProviderId } from './auditors/auditor';
 import {
   isValidCustomId,
+  isValidEndpointPath,
   normalizeCustomProviders,
   type CustomProviderConfig,
   type ProviderFormat
@@ -30,6 +31,7 @@ interface ProviderState {
   builtin: boolean;
   /** 自定义供应商的接口格式（openai | claude），仅展示用 */
   format?: string;
+  endpointPath?: string;
 }
 
 interface ConfigSnapshot {
@@ -113,6 +115,7 @@ export class ConfigPanel implements vscode.Disposable {
       hasKey: status[c.id] === true,
       model: c.model,
       baseUrl: c.baseUrl,
+      endpointPath: c.endpointPath,
       enabled: enabled.includes(c.id),
       builtin: false,
       format: c.format
@@ -184,7 +187,7 @@ export class ConfigPanel implements vscode.Disposable {
     }
   }
 
-  /** 「添加供应商」：连续输入收集 id / displayName / baseUrl / model，QuickPick 选择 format，写入 customProviders */
+  /** 「添加供应商」：收集路由参数与 API 兼容格式，写入 customProviders */
   private async addProviderFlow(): Promise<void> {
     const existing = await this.readCustom();
 
@@ -268,11 +271,25 @@ export class ConfigPanel implements vscode.Disposable {
       return;
     }
     const format: ProviderFormat = formatPick.label === 'claude' ? 'claude' : 'openai';
+    const defaultEndpointPath = format === 'claude' ? '/v1/messages' : '/chat/completions';
+    const endpointPath = (
+      await vscode.window.showInputBox({
+        prompt: 'API 请求路径（相对于 Base URL；支持自定义兼容端点）',
+        placeHolder: defaultEndpointPath,
+        value: defaultEndpointPath,
+        ignoreFocusOut: true,
+        validateInput: (v) =>
+          isValidEndpointPath(v.trim()) ? undefined : '路径必须以 / 开头，且不能包含查询参数或 ..'
+      })
+    )?.trim();
+    if (!endpointPath) {
+      return;
+    }
 
     const cfg = vscode.workspace.getConfiguration('aiCodeAudit');
     const currentVal = cfg.get<unknown>('customProviders', []);
     const current = Array.isArray(currentVal) ? currentVal : [];
-    const entry: CustomProviderConfig = { id, displayName, baseUrl, model, format };
+    const entry: CustomProviderConfig = { id, displayName, baseUrl, endpointPath, model, format };
     await cfg.update('customProviders', [...current, entry], vscode.ConfigurationTarget.Global);
     void vscode.window.showInformationMessage(
       `已添加自定义供应商「${displayName}」，在卡片中录入 API Key 并打开顶部开关即可参与审查`
@@ -413,7 +430,7 @@ export class ConfigPanel implements vscode.Disposable {
     <button class="secondary" id="add-provider">＋ 添加供应商</button>
   </div>
   <div id="custom-cards"></div>
-  <div class="hint">自定义供应商以 JSON 数组形式保存在设置 aiCodeAudit.customProviders 中，密钥存储键为 aiCodeAudit.custom.&lt;id&gt;。如需修改模型名或 API 地址，可删除后重新添加，或直接编辑 settings.json。</div>
+  <div class="hint">自定义供应商以 JSON 数组形式保存在设置 aiCodeAudit.customProviders 中，密钥存储键为 aiCodeAudit.custom.&lt;id&gt;。可设置兼容协议、Base URL 与具体请求路径；通过顶部开关选择参与审查的路由。</div>
 
 <script nonce="${nonce}">
   const vscode = acquireVsCodeApi();
@@ -476,6 +493,7 @@ export class ConfigPanel implements vscode.Disposable {
         '<button data-save="' + p.id + '">保存</button>' +
         '<button class="secondary" data-clear="' + p.id + '">清除</button></div>' +
       '<div class="meta-line">模型 ' + esc(p.model || '—') + ' · ' + esc(p.baseUrl || '—') +
+        esc(p.endpointPath || '') +
         ' · ' + esc(p.format || 'openai') + ' 格式 · id: ' + esc(p.id) + '</div>' +
       '</div>';
   }
@@ -512,7 +530,7 @@ export class ConfigPanel implements vscode.Disposable {
     const custom = data.providers.filter((p) => !p.builtin);
     builtinRoot.innerHTML = builtin.map(builtinCard).join('');
     customRoot.innerHTML = custom.map(customCard).join('') ||
-      '<div class="hint">还没有自定义供应商。点击上方「＋ 添加供应商」接入任意 OpenAI / Claude 兼容端点（如 DeepSeek、Kimi、通义千问等）。</div>';
+      '<div class="hint">还没有自定义供应商。点击上方「＋ 添加供应商」接入任意 OpenAI / Claude 兼容端点（如 DeepSeek、Kimi、通义千问、OpenRouter 或自建网关等）。</div>';
     wireCardHandlers(builtinRoot);
     wireCardHandlers(customRoot);
   }

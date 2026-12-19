@@ -28,6 +28,8 @@ export interface CustomProviderConfig {
   id: string;
   displayName: string;
   baseUrl: string;
+  /** 追加到 baseUrl 的请求路径，例如 /chat/completions 或 /v1/messages */
+  endpointPath: string;
   model: string;
   format: ProviderFormat;
 }
@@ -35,6 +37,10 @@ export interface CustomProviderConfig {
 /** id 规则校验：小写字母开头，只含小写字母与数字 */
 export function isValidCustomId(id: string): boolean {
   return /^[a-z][a-z0-9]*$/.test(id);
+}
+
+export function isValidEndpointPath(path: string): boolean {
+  return path.startsWith('/') && !/[?#]/.test(path) && !path.split('/').includes('..');
 }
 
 /**
@@ -60,11 +66,19 @@ export function normalizeCustomProviders(raw: unknown): CustomProviderConfig[] {
     if (!format) {
       continue;
     }
+    const defaultEndpointPath = format === 'claude' ? '/v1/messages' : '/chat/completions';
+    const endpointPath =
+      typeof o.endpointPath === 'string' && o.endpointPath.trim()
+        ? o.endpointPath.trim()
+        : defaultEndpointPath;
+    if (!isValidEndpointPath(endpointPath)) {
+      continue;
+    }
     const displayName =
       typeof o.displayName === 'string' && o.displayName.trim() ? o.displayName.trim() : id;
     const baseUrl = typeof o.baseUrl === 'string' ? o.baseUrl.trim() : '';
     const model = typeof o.model === 'string' ? o.model.trim() : '';
-    result.push({ id, displayName, baseUrl, model, format });
+    result.push({ id, displayName, baseUrl, endpointPath, model, format });
   }
   return result;
 }
@@ -73,6 +87,7 @@ export function normalizeCustomProviders(raw: unknown): CustomProviderConfig[] {
 export interface GenericAuditorConfig extends AuditorConfig {
   id: string;
   displayName: string;
+  endpointPath: string;
   format: ProviderFormat;
 }
 
@@ -94,10 +109,11 @@ export class GenericAuditor {
   async audit(code: string, apiKey: string): Promise<AuditResult> {
     const started = Date.now();
     const base = this.cfg.baseUrl.replace(/\/+$/, '');
+    const url = `${base}${this.cfg.endpointPath}`;
 
     const res =
       this.cfg.format === 'claude'
-        ? await postJson(`${base}/v1/messages`, {
+        ? await postJson(url, {
             headers: {
               'x-api-key': apiKey,
               'anthropic-version': ANTHROPIC_VERSION
@@ -111,7 +127,7 @@ export class GenericAuditor {
             }),
             timeoutMs: this.cfg.timeoutMs
           })
-        : await postJson(`${base}/chat/completions`, {
+        : await postJson(url, {
             headers: { Authorization: `Bearer ${apiKey}` },
             body: JSON.stringify({
               model: this.cfg.model,
