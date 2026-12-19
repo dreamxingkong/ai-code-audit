@@ -1,0 +1,142 @@
+{
+  "name": "ai-code-audit",
+  "displayName": "AI Code Audit",
+  "description": "调用多个 AI 模型（OpenAI GPT / Anthropic Claude / 智谱 GLM）协同审查当前文件的代码安全性，汇总综合风险评分，并在编辑器中高亮显示漏洞。",
+  "version": "0.1.0",
+  "publisher": "your-publisher-id",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dreamxingkong/ai-code-audit.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Linters"
+  ],
+  "keywords": [
+    "security",
+    "audit",
+    "ai",
+    "code review",
+    "sast"
+  ],
+  "activationEvents": [
+    "onCommand:aiCodeAudit.auditCurrentFile",
+    "onCommand:aiCodeAudit.openSettings",
+    "onCommand:aiCodeAudit.setApiKey",
+    "onCommand:aiCodeAudit.clearApiKey",
+    "onCommand:aiCodeAudit.showLastReport"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "aiCodeAudit.auditCurrentFile",
+        "title": "AI 协同安全审查当前文件",
+        "category": "AI Code Audit"
+      },
+      {
+        "command": "aiCodeAudit.openSettings",
+        "title": "打开配置界面",
+        "category": "AI Code Audit"
+      },
+      {
+        "command": "aiCodeAudit.setApiKey",
+        "title": "设置模型 API Key",
+        "category": "AI Code Audit"
+      },
+      {
+        "command": "aiCodeAudit.clearApiKey",
+        "title": "清除模型 API Key",
+        "category": "AI Code Audit"
+      },
+      {
+        "command": "aiCodeAudit.showLastReport",
+        "title": "查看上次审查报告",
+        "category": "AI Code Audit"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "aiCodeAudit.auditCurrentFile",
+          "when": "editorTextFocus",
+          "group": "9_aiCodeAudit@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "AI Code Audit",
+      "properties": {
+        "aiCodeAudit.enabledProviders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "openai",
+            "claude",
+            "glm"
+          ],
+          "description": "参与协同审查的模型列表（内置或自定义供应商 id；需同时已录入对应 API Key 才会真正调用）。"
+        },
+        "aiCodeAudit.customProviders": {
+          "type": "array",
+          "default": [],
+          "description": "用户自定义的供应商列表（JSON）"
+        },
+        "aiCodeAudit.openai.model": {
+          "type": "string",
+          "default": "gpt-4o-mini",
+          "description": "OpenAI 模型名，如 gpt-4o-mini、gpt-4o。"
+        },
+        "aiCodeAudit.openai.baseUrl": {
+          "type": "string",
+          "default": "https://api.openai.com/v1",
+          "description": "OpenAI API 地址（可替换为兼容端点或代理）。"
+        },
+        "aiCodeAudit.claude.model": {
+          "type": "string",
+          "default": "claude-3-5-sonnet-latest",
+          "description": "Anthropic Claude 模型名。"
+        },
+        "aiCodeAudit.claude.baseUrl": {
+          "type": "string",
+          "default": "https://api.anthropic.com",
+          "description": "Anthropic API 地址（可替换为代理）。"
+        },
+        "aiCodeAudit.glm.model": {
+          "type": "string",
+          "default": "glm-4-flash",
+          "description": "智谱 GLM 模型名，如 glm-4-flash、glm-4-plus。"
+        },
+        "aiCodeAudit.glm.baseUrl": {
+          "type": "string",
+          "default": "https://open.bigmodel.cn/api/paas/v4",
+          "description": "智谱开放平台 API 地址。"
+        },
+        "aiCodeAudit.timeoutSeconds": {
+          "type": "number",
+          "default": 60,
+          "minimum": 5,
+          "maximum": 300,
+          "description": "单个模型请求超时时间（秒）。"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.50",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.4.5"
+  }
+}
